@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ria — A Proposal From Priyanshu</title>
+  <style>
+    :root{
+      --bg:#05040b; --accent:#ff6b9a; --soft:#9aa3ff; --glass: rgba(255,255,255,0.06);
+      --glass-2: rgba(255,255,255,0.03);
+      --card-padding:18px;
+      --max-w:1000px;
+    }
+    html,body{height:100%;}
+    body{
+      margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      background: radial-gradient(ellipse at bottom, #081026 0%, var(--bg) 60%);
+      color:#e8ecff;overflow:hidden;
+    }
+
+    /* layout */
+    .wrap{position:relative;z-index:2;max-width:var(--max-w);margin:40px auto;padding:20px}
+    header{display:flex;align-items:center;gap:18px}
+    .logo{width:72px;height:72px;border-radius:12px;background:linear-gradient(135deg,#2b2b7a,#5a2b6b);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+    h1{font-size:26px;margin:0}
+    p.lead{color: #cbd6ff88;margin-top:6px}
+
+    /* cards */
+    .card{background:linear-gradient(180deg,var(--glass),var(--glass-2));border-radius:14px;padding:var(--card-padding);backdrop-filter: blur(8px);box-shadow:0 6px 30px rgba(0,0,0,0.5);margin-top:18px}
+
+    /* star canvas covers entire screen */
+    #starfield{position:fixed;inset:0;z-index:0}
+    .overlay{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+    /* buttons */
+    .btn{display:inline-block;padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),#ff8fb7);color:white;text-decoration:none;font-weight:600;border:none;cursor:pointer}
+    .btn.soft{background:transparent;border:1px solid rgba(255,255,255,0.06);}
+
+    /* sections flex */
+    .grid{display:grid;grid-template-columns:1fr 340px;gap:18px;align-items:start}
+    @media(max-width:900px){.grid{grid-template-columns:1fr} .logo{width:56px;height:56px}}
+
+    /* poem styling */
+    .poem{font-style:italic;line-height:1.45;color:#f6e6ff;padding:12px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent)}
+
+    /* games area */
+    .games{display:flex;flex-direction:column;gap:14px}
+    .game-canvas{width:100%;height:300px;border-radius:10px;background:linear-gradient(180deg, rgba(0,0,0,0.15), rgba(255,255,255,0.02));display:flex;align-items:center;justify-content:center;position:relative}
+
+    /* cursor trail */
+    .cursor-dot{position:fixed;width:10px;height:10px;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:screen}
+
+    /* popup note */
+    .note-popup{position:fixed;padding:12px 14px;border-radius:10px;background:linear-gradient(180deg,#111227,#1b1530);color:#fff;border:1px solid rgba(255,255,255,0.04);box-shadow:0 10px 40px rgba(0,0,0,0.6);z-index:9999}
+
+    /* quiz */
+    .quiz-list{display:flex;flex-direction:column;gap:10px}
+    .quiz-option{padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.02);cursor:pointer}
+
+    footer{margin-top:26px;color:#9fb0ff77;text-align:center}
+
+    /* proposal modal */
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:9998;backdrop-filter:blur(6px);}
+    .modal .box{width:min(780px,94%);padding:26px;border-radius:16px;background:linear-gradient(180deg,#111428, #0b0b19);text-align:center;border:1px solid rgba(255,255,255,0.04)}
+    .proposal-title{font-size:28px;margin-bottom:8px}
+    .proposal-choices{display:flex;gap:12px;justify-content:center;margin-top:18px}
+
+    /* confetti */
+    .confetti{position:fixed;inset:0;pointer-events:none;z-index:10000}
+  </style>
+</head>
+<body>
+  <canvas id="starfield"></canvas>
+  <div class="overlay"></div>
+
+  <div class="wrap">
+    <header>
+      <div class="logo">P♡R</div>
+      <div>
+        <h1>Ria — a tiny universe I made for you</h1>
+        <p class="lead">Click stars, play small games, read poems — and at the end... a question.
+        </p>
+      </div>
+    </header>
+
+    <main class="card grid" role="main">
+      <section>
+        <div class="games">
+
+          <!-- Star Notes -->
+          <div class="card" id="starsCard">
+            <h3>✨ Find the Hidden Love Notes</h3>
+            <p class="poem">Small glowing stars float — click one and a secret note unfolds like a tiny folded letter.</p>
+            <div style="height:260px;position:relative">
+              <canvas id="notesCanvas" class="game-canvas" width="800" height="260" style="pointer-events:auto"></canvas>
+            </div>
+          </div>
+
+          <!-- Heart Catcher -->
+          <div class="card" id="heartCard">
+            <h3>💗 Heart Catcher</h3>
+            <p class="poem">Move your heart with ← → (or touch) and catch the falling hearts to unlock a special poem.</p>
+            <div class="game-canvas" style="height:320px;padding:12px">
+              <canvas id="heartCanvas" width="820" height="280"></canvas>
+              <div style="position:absolute;bottom:18px;left:18px;z-index:5">
+                <button class="btn" id="startHeart">Start Game</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Memory Quiz -->
+          <div class="card" id="quizCard">
+            <h3>🧠 Memory Quiz (Cute)</h3>
+            <p class="poem">Answer small questions about us. (Hint: answers are sweet.)</p>
+            <div class="quiz-list" id="quizList"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Right column: Poems, controls -->
+      <aside>
+        <div class="card">
+          <h3>💬 Poem & Metaphors</h3>
+          <div class="poem" id="poemIntro">
+            If you are a star, I would learn to read the night sky — just to say your name. <br>
+            If you are a galaxy, I'd happily get lost forever, because lost with you is still home.
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="revealPoem">Reveal a Special Poem</button>
+            <button class="btn soft" id="playMusic">Play Soft Music</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h3>🌌 Constellation — R I A</h3>
+          <p class="poem">A tiny animation draws your initials among the stars.</p>
+          <canvas id="constCanvas" width="300" height="200" style="width:100%;border-radius:8px;display:block;margin-top:8px"></canvas>
+        </div>
+
+        <div class="card" style="margin-top:14px;text-align:center">
+          <h3>Final</h3>
+          <p class="poem">Play all games. When you feel it's right, the final question will appear.</p>
+          <div style="margin-top:12px">
+            <button class="btn" id="openProposal">Open the Final Question</button>
+          </div>
+        </div>
+      </aside>
+
+    </main>
+
+    <footer class="card">
+      <small>Made with a galaxy of tiny lines and a very loud heart — Priyanshu ♥ Ria</small>
+    </footer>
+  </div>
+
+  <!-- modal (hidden by default) -->
+  <div id="proposalModal" class="modal" style="display:none">
+    <div class="box">
+      <div class="proposal-title">Ria — will you make this universe our home?</div>
+      <div style="font-size:15px;color:#cbd6ffcc">Because if yes, I will orbit you forever.</div>
+      <div class="proposal-choices">
+        <button class="btn" id="yesBtn">Yes ❤️</button>
+        <button class="btn soft" id="noBtn">Think…</button>
+      </div>
+      <div style="margin-top:18px;color:#aab9ff88;font-size:13px">(If she chooses yes, a little surprise will play.)</div>
+    </div>
+  </div>
+
+  <canvas id="confettiCanvas" class="confetti"></canvas>
+
+  <script>
+  // ----------------------------- Utility & starfield -----------------------------
+  const starCanvas = document.getElementById('starfield');
+  const sctx = starCanvas.getContext('2d');
+  function resize(){starCanvas.width=innerWidth;starCanvas.height=innerHeight;}
+  addEventListener('resize',resize);resize();
+
+  // create stars
+  const stars = [];
+  for(let i=0;i<200;i++){stars.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight, r:Math.random()*1.6+0.2, vx:(Math.random()-0.5)*0.02, vy:(Math.random()-0.5)*0.02, tw:Math.random()*Math.PI*2})}
+  function drawStars(t){sctx.clearRect(0,0,starCanvas.width,starCanvas.height);
+    // gradient glow
+    const g = sctx.createLinearGradient(0,0,0,starCanvas.height);
+    g.addColorStop(0,'rgba(20,10,45,0.2)'); g.addColorStop(1,'rgba(0,0,0,0.15)');
+    sctx.fillStyle=g; sctx.fillRect(0,0,starCanvas.width,starCanvas.height);
+    for(let st of stars){st.x += st.vx; st.y += st.vy; st.tw += 0.02; if(st.x<0)st.x=innerWidth; if(st.x>innerWidth)st.x=0; if(st.y<0)st.y=innerHeight; if(st.y>innerHeight)st.y=0;
+      const shine = 0.6 + Math.sin(st.tw)*0.4;
+      sctx.beginPath(); sctx.fillStyle = 'rgba(255,255,255,'+ (0.6*shine) +')'; sctx.arc(st.x,st.y,st.r*shine,0,Math.PI*2); sctx.fill();
+    }
+    requestAnimationFrame(drawStars);
+  }
+  requestAnimationFrame(drawStars);
+
+  // cursor trail
+  const trail = [];
+  const cursorDot = document.createElement('div'); cursorDot.className='cursor-dot'; document.body.appendChild(cursorDot);
+  addEventListener('mousemove',e=>{cursorDot.style.left = e.clientX+'px'; cursorDot.style.top = e.clientY+'px'; const d={x:e.clientX,y:e.clientY,ts:Date.now()}; trail.push(d); if(trail.length>8)trail.shift(); cursorDot.style.width='12px'; cursorDot.style.height='12px'; cursorDot.style.background='radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(255,107,154,0.75))';});
+
+  // ----------------------------- Star Notes (clickable) -----------------------------
+  const notesCanvas = document.getElementById('notesCanvas'); const nctx = notesCanvas.getContext('2d');
+  let notes = [];
+  function initNotes(){notes = []; const w = notesCanvas.width = notesCanvas.clientWidth*devicePixelRatio; const h = notesCanvas.height = notesCanvas.clientHeight*devicePixelRatio; for(let i=0;i<12;i++){notes.push({x:Math.random()*w,y:Math.random()*h,r:6+Math.random()*8,tw:Math.random()*Math.PI*2, msg: sampleNotes()[i%sampleNotes().length]});}
+    drawNotes();
+  }
+  function sampleNotes(){return [
+    "You make ordinary moments sparkle.",
+    "If I could, I'd pause the stars for you.",
+    "You are my favourite hello.",
+    "Your laugh is my favourite song.",
+    "I keep a tiny map that leads straight to you.",
+    "Every time I think of you, I smile too much.",
+    "If kisses were stars, I'd send you galaxies.",
+    "You are the reason behind my best days.",
+    "I like the way the world looks when you are in it.",
+    "Some poems are just your name.",
+    "You: the brightest part of my day.",
+    "Will you be my person and my adventure?"
+  ];}
+
+  function drawNotes(){const w = notesCanvas.width; const h = notesCanvas.height; nctx.clearRect(0,0,w,h); for(let st of notes){st.tw += 0.02; const shine = 0.75 + Math.sin(st.tw)*0.25; nctx.beginPath(); nctx.fillStyle='rgba(255,255,255,'+ (0.7*shine) +')'; nctx.arc(st.x,st.y,st.r*devicePixelRatio,0,Math.PI*2); nctx.fill();}}
+  notesCanvas.addEventListener('click',e=>{const rect = notesCanvas.getBoundingClientRect(); const x = (e.clientX-rect.left)*devicePixelRatio; const y = (e.clientY-rect.top)*devicePixelRatio; for(let i=0;i<notes.length;i++){const st=notes[i]; const d = Math.hypot(st.x-x,st.y-y); if(d < st.r*devicePixelRatio+6){showNotePopup(st.msg,e.clientX,e.clientY);break;}}});
+  function showNotePopup(text,x,y){const pop = document.createElement('div'); pop.className='note-popup'; pop.style.left = (x+12)+'px'; pop.style.top = (y+12)+'px'; pop.innerHTML = '<strong>✉️ A note</strong><div style="margin-top:6px">'+text+'</div>';
+    document.body.appendChild(pop); setTimeout(()=>{pop.style.transition='transform 0.25s, opacity 0.3s'; pop.style.transform='translateY(-6px)';},10);
+    setTimeout(()=>{pop.style.opacity='0'; pop.style.transform='translateY(-18px)';},3500);
+    setTimeout(()=>pop.remove(),4200);
+  }
+  initNotes(); addEventListener('resize',initNotes);
+
+  // ----------------------------- Constellation (RIA) -----------------------------
+  const constCanvas = document.getElementById('constCanvas'); const cctx = constCanvas.getContext('2d');
+  function drawConstellation(){cctx.clearRect(0,0,constCanvas.width,constCanvas.height); cctx.fillStyle='rgba(255,255,255,0.9)';
+    // points for R I A stylized
+    const pts = [ {x:30,y:160},{x:30,y:30},{x:80,y:30},{x:80,y:95},{x:30,y:95}, // R
+                  {x:120,y:160},{x:120,y:30},{x:170,y:30},{x:170,y:160}, // I
+                  {x:210,y:30},{x:260,y:60},{x:230,y:160} // A
+                ];
+    // animate connecting
+    cctx.lineWidth=2; cctx.strokeStyle='rgba(170,180,255,0.9)'; cctx.beginPath(); for(let i=0;i<pts.length;i++){const p=pts[i]; if(i===0) cctx.moveTo(p.x,p.y); else cctx.lineTo(p.x,p.y);} cctx.stroke();
+    // draw stars
+    for(let p of pts){cctx.beginPath(); cctx.arc(p.x,p.y,3,0,Math.PI*2); cctx.fill();}
+  }
+  drawConstellation();
+
+  // ----------------------------- Heart Catcher Game -----------------------------
+  const heartCanvas = document.getElementById('heartCanvas'); const hctx = heartCanvas.getContext('2d');
+  let heartGame = {running:false, playerX:410, hearts:[], score:0, lastSpawn:0};
+  function resetHeartGame(){heartGame = {running:false, playerX:410, hearts:[], score:0, lastSpawn:0}; drawHeartFrame();}
+  function startHeartGame(){heartGame.running=true; heartGame.score=0; heartGame.hearts=[]; heartGame.lastSpawn=performance.now(); requestAnimationFrame(heartLoop);}
+  document.getElementById('startHeart').addEventListener('click',()=>{if(!heartGame.running) startHeartGame();});
+
+  function heartLoop(ts){if(!heartGame.running) return; // spawn
+    if(ts - heartGame.lastSpawn > 600){heartGame.hearts.push({x:Math.random()*heartCanvas.width, y:-20, vy:1.2+Math.random()*1.8, r:12+Math.random()*10}); heartGame.lastSpawn=ts;}
+    // physics
+    for(let h of heartGame.hearts){h.y += h.vy;}
+    // collisions
+    heartGame.hearts = heartGame.hearts.filter(h=>{if(h.y > heartCanvas.height+30) return false; const dx = h.x - heartGame.playerX; if(Math.abs(dx) < 28 && h.y > heartCanvas.height-60){heartGame.score++; if(heartGame.score===10){unlockPoem(); heartGame.running=false; setTimeout(()=>resetHeartGame(),1200);} return false;} return true;});
+    drawHeartFrame(); requestAnimationFrame(heartLoop);
+  }
+  function drawHeartFrame(){hctx.clearRect(0,0,heartCanvas.width,heartCanvas.height); // background
+    const g = hctx.createLinearGradient(0,0,0,heartCanvas.height); g.addColorStop(0,'rgba(255,255,255,0.02)'); g.addColorStop(1,'rgba(0,0,0,0.02)'); hctx.fillStyle=g; hctx.fillRect(0,0,heartCanvas.width,heartCanvas.height);
+    // draw falling hearts
+    for(let h of heartGame.hearts){drawHeart(hctx,h.x,h.y,h.r);} // player
+    drawHeart(hctx,heartGame.playerX,heartCanvas.height-32,18,'#ff8fb7');
+    // score
+    hctx.fillStyle='rgba(200,220,255,0.9)'; hctx.font='16px sans-serif'; hctx.fillText('Score: '+heartGame.score, 12, 26);
+  }
+  function drawHeart(ctx,x,y,r,color){ctx.save(); ctx.translate(x,y); ctx.scale(r/18, r/18); ctx.beginPath(); ctx.moveTo(0, -8); ctx.bezierCurveTo(8,-28,36,-22,36,0); ctx.bezierCurveTo(36,28,0,42,0,58); ctx.bezierCurveTo(0,42,-36,28,-36,0); ctx.bezierCurveTo(-36,-22,-8,-28,0,-8); ctx.closePath(); ctx.fillStyle = color || 'rgba(255,255,255,0.95)'; ctx.fill(); ctx.restore(); }
+
+  // player control
+  addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){heartGame.playerX -= 20; if(heartGame.playerX<20)heartGame.playerX=20;} if(e.key==='ArrowRight'){heartGame.playerX += 20; if(heartGame.playerX>heartCanvas.width-20)heartGame.playerX=heartCanvas.width-20;} drawHeartFrame();});
+  // touch drag
+  let touching=false; heartCanvas.addEventListener('pointerdown',e=>{touching=true; const rect=heartCanvas.getBoundingClientRect(); heartGame.playerX = (e.clientX-rect.left)*devicePixelRatio; drawHeartFrame();});
+  addEventListener('pointermove',e=>{if(touching){const rect=heartCanvas.getBoundingClientRect(); heartGame.playerX = (e.clientX-rect.left)*devicePixelRatio; drawHeartFrame();}});
+  addEventListener('pointerup',()=>{touching=false});
+  resetHeartGame();
+
+  function unlockPoem(){const el = document.getElementById('poemIntro'); el.innerHTML = `You caught my hearts, so here's a poem just for you:<br><br>
+    <strong>Galaxy of You</strong><br>
+    I kept a pocket of night, stitched with tiny lamps —<br>
+    every lamp a reason, and every reason says your name.<br>
+    When tomorrow asks where the stars came from,<br>
+    I'll tell the story of how you smiled and the sky learned to glow.`;}
+
+  // ----------------------------- Quiz -----------------------------
+  const quizData = [
+    {q:"Where would our dream date be?", choices:["At the Moon Cafe","A hidden rooftop","Your place","Mars (if it had wifi)"], a:1},
+    {q:"Which is the cutest?", choices:["You","The moon","A puppy","A shooting star"], a:0},
+    {q:"What should be our pet name?", choices:["Starlight","Toast","Cocoa","Orbit"], a:0}
+  ];
+  const quizList = document.getElementById('quizList');
+  quizData.forEach((item, idx)=>{
+    const card = document.createElement('div'); card.className='card'; card.style.padding='12px'; card.style.cursor='default';
+    const q = document.createElement('div'); q.textContent = (idx+1)+'. '+item.q; q.style.fontWeight='700'; card.appendChild(q);
+    item.choices.forEach((c,i)=>{const opt = document.createElement('div'); opt.className='quiz-option'; opt.textContent = c; opt.addEventListener('click',()=>{if(i===item.a){opt.style.background='linear-gradient(90deg,var(--accent),#ff8fb7)'; opt.style.color='#fff'; showNotePopup('Correct! Sweet choice 🙂', opt.getBoundingClientRect().right-40, opt.getBoundingClientRect().top+8);} else {opt.style.opacity='0.7'; showNotePopup('Cute choice — but there was a sweeter answer 😉', opt.getBoundingClientRect().right-40, opt.getBoundingClientRect().top+8);} setTimeout(()=>{opt.style.pointerEvents='none';},200);}); card.appendChild(opt);}); quizList.appendChild(card);
+  });
+
+  // ----------------------------- Poem reveal & soft music (WebAudio) -----------------------------
+  const poemBank = [`My shortest distance is the space between your smile and mine.`, `I would learn the constellations again if it meant finding your name.`];
+  document.getElementById('revealPoem').addEventListener('click',()=>{const r = poemBank[Math.floor(Math.random()*poemBank.length)]; showNotePopup(r, window.innerWidth/2, window.innerHeight/2);});
+
+  // WebAudio ambient melody
+  let audioCtx=null; let musicPlaying=false;
+  function startMusic(){if(musicPlaying) return; audioCtx = new (window.AudioContext||window.webkitAudioContext)(); musicPlaying=true;
+    const master = audioCtx.createGain(); master.gain.value=0.06; master.connect(audioCtx.destination);
+    // create slow pads
+    const freqs=[220,277.18,329.63,391.99,440]; let t=audioCtx.currentTime;
+    for(let i=0;i<5;i++){const osc=audioCtx.createOscillator(); osc.type='sine'; osc.frequency.value=freqs[i]; const g=audioCtx.createGain(); g.gain.value=0; osc.connect(g); g.connect(master); osc.start(t); g.gain.linearRampToValueAtTime(0.04, t+0.6+i*0.3); g.gain.linearRampToValueAtTime(0.02, t+6+i*0.4); g.gain.linearRampToValueAtTime(0, t+11+i*0.5); setTimeout(()=>osc.stop(),12000);} }
+  document.getElementById('playMusic').addEventListener('click',()=>{if(!musicPlaying) startMusic();});
+
+  // ----------------------------- Proposal Modal & confetti -----------------------------
+  const modal = document.getElementById('proposalModal'); document.getElementById('openProposal').addEventListener('click',()=>{modal.style.display='flex';});
+  document.getElementById('noBtn').addEventListener('click',()=>{ // playful evade
+    const btn = document.getElementById('noBtn'); btn.textContent = 'Thinking...'; btn.style.transform='translateX(80px)'; setTimeout(()=>{btn.style.transform='translateX(0)'; btn.textContent='Think…';},800);
+  });
+  document.getElementById('yesBtn').addEventListener('click',()=>{modal.style.display='none'; celebrate(); playWinSound(); showNotePopup('She said YES! 💍', window.innerWidth/2, window.innerHeight/2);});
+
+  // confetti canvas
+  const confCanvas = document.getElementById('confettiCanvas'); const cconf = confCanvas.getContext('2d'); function resizeConf(){confCanvas.width=innerWidth; confCanvas.height=innerHeight;} addEventListener('resize',resizeConf); resizeConf();
+  let confetti = [];
+  function celebrate(){confetti = []; for(let i=0;i<200;i++){confetti.push({x:Math.random()*confCanvas.width,y: -Math.random()*200, vx:(Math.random()-0.5)*3, vy:2+Math.random()*4, r:6+Math.random()*8, color:['#ff6b9a','#ffd166','#9ad3bc','#a29bfe'][Math.floor(Math.random()*4)], rot:Math.random()*6});} confettiLoop();}
+  function confettiLoop(){cconf.clearRect(0,0,confCanvas.width,confCanvas.height); for(let p of confetti){p.x += p.vx; p.y += p.vy; p.rot += 0.1; cconf.save(); cconf.translate(p.x,p.y); cconf.rotate(p.rot); cconf.fillStyle=p.color; cconf.fillRect(-p.r/2,-p.r/2,p.r,p.r*1.8); cconf.restore();} confetti = confetti.filter(p=>p.y < confCanvas.height+50); if(confetti.length>0) requestAnimationFrame(confettiLoop);}
+
+  function playWinSound(){const ctx = new (window.AudioContext || window.webkitAudioContext)(); const t = ctx.currentTime; const g = ctx.createGain(); g.gain.value=0.12; g.connect(ctx.destination);
+    const notes=[523.25,659.25,783.99,1046.5]; for(let i=0;i<notes.length;i++){const o = ctx.createOscillator(); o.type='sine'; o.frequency.value=notes[i]; o.connect(g); o.start(t + i*0.18); o.stop(t + i*0.18 + 0.22);} }
+
+  // small autoplay safety: resume on first user gesture
+  ['click','keydown','pointerdown'].forEach(ev=>{addEventListener(ev,()=>{if(audioCtx && audioCtx.state==='suspended') audioCtx.resume && audioCtx.resume();}, {once:true});});
+
+  // ----------------------------- small polish & safety -----------------------------
+  // High DPI scale for canvases
+  function scaleCanvasToDisplay(canvas){const ratio = devicePixelRatio || 1; const w = canvas.clientWidth; const h = canvas.clientHeight; canvas.width = w * ratio; canvas.height = h * ratio; const ctx = canvas.getContext('2d'); ctx.setTransform(ratio,0,0,ratio,0,0);}
+  [notesCanvas, heartCanvas, constCanvas].forEach(c=>scaleCanvasToDisplay(c));
+
+  // initial draw of notes
+  drawNotes(); drawHeartFrame();
+
+  // Helpful: let user save as file
+  function downloadIndex(){ const a = document.createElement('a'); a.href = '#'; a.download = 'index.html'; a.click(); }
+
+  </script>
+</body>
+</html>
